@@ -442,7 +442,8 @@ describe("architecture document", () => {
     const updated = updateEdge(linked, linked.edges[0].id, {
       label: "HTTPS upload",
       style: "secure",
-      direction: "bidirectional",
+      markerStart: "none",
+      markerEnd: "arrow",
       metadata: {
         protocol: "HTTPS",
         port: "443",
@@ -453,7 +454,6 @@ describe("architecture document", () => {
     expect(updated.edges[0]).toMatchObject({
       label: "HTTPS upload",
       style: "secure",
-      direction: "bidirectional",
       metadata: {
         protocol: "HTTPS",
         port: "443",

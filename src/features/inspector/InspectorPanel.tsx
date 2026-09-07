@@ -3,6 +3,9 @@ import type {
   AnimationActionType,
   ArchitectureDocument,
   ArchitectureEdge,
+  ArchitectureGroup,
+  ArchitectureGroupType,
+  ArchitectureGroupTitlePosition,
   AnimationTargetType
 } from "../../domain/architecture";
 import type { Selection } from "../selection/types";
@@ -38,9 +41,13 @@ type InspectorPanelProps = {
     id: string,
     input: Pick<ArchitectureEdge, "label" | "style" | "markerStart" | "markerEnd" | "metadata">
   ) => void;
-  onUpdateGroup: (id: string, input: { title: string; accent: string }) => void;
+  onUpdateGroup: (
+    id: string,
+    input: Pick<ArchitectureGroup, "title" | "accent" | "type" | "titlePosition">
+  ) => void;
   onReorderGroup: (id: string, direction: "forward" | "backward") => void;
   onUpdateNode: (id: string, label: string) => void;
+  onUpdateNodeStatus: (id: string, status: any) => void;
 };
 
 export const InspectorPanel = ({
@@ -57,7 +64,8 @@ export const InspectorPanel = ({
   onUpdateEdge,
   onUpdateGroup,
   onReorderGroup,
-  onUpdateNode
+  onUpdateNode,
+  onUpdateNodeStatus
 }: InspectorPanelProps) => {
   const activeStep = document.timeline.steps.find((item) => item.id === activeStepId);
   const node =
@@ -320,6 +328,8 @@ export const InspectorPanel = ({
                         <option value="pan-to">Pan to</option>
                         <option value="zoom-to">Zoom to</option>
                         <option value="packet-flow">Packet flow</option>
+                        <option value="change-status">Change status</option>
+                        <option value="deployment-progress">Deployment progress</option>
                       </select>
                     </label>
                     <label className="block text-xs font-semibold uppercase text-slate-500 dark:text-slate-400">
@@ -494,6 +504,46 @@ export const InspectorPanel = ({
                         />
                       </label>
                     )}
+                    {action.type === "change-status" && (
+                      <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Status
+                        <select
+                          className="mt-2 w-full rounded-md border border-slate-300 px-2 py-2 text-sm font-normal normal-case tracking-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                          value={action.status ?? "none"}
+                          onChange={(event) =>
+                            action.id &&
+                            onUpdateAction(activeStep.id, action.id, {
+                              status: event.target.value as any
+                            })
+                          }
+                        >
+                          <option value="none">None</option>
+                          <option value="active">Active</option>
+                          <option value="failed">Failed</option>
+                          <option value="warning">Warning</option>
+                          <option value="scaling">Scaling</option>
+                        </select>
+                      </label>
+                    )}
+                    {action.type === "deployment-progress" && (
+                      <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                        Progress (0.0 - 1.0)
+                        <input
+                          className="mt-2 w-full rounded-md border border-slate-300 px-2 py-2 text-sm font-normal normal-case tracking-normal outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+                          max="1"
+                          min="0"
+                          step="0.1"
+                          type="number"
+                          value={action.progress ?? 0}
+                          onChange={(event) =>
+                            action.id &&
+                            onUpdateAction(activeStep.id, action.id, {
+                              progress: Number(event.target.value)
+                            })
+                          }
+                        />
+                      </label>
+                    )}
                   </div>
                 </div>
               );
@@ -518,6 +568,22 @@ export const InspectorPanel = ({
               value={node.label}
               onChange={(event) => onUpdateNode(node.id, event.target.value)}
             />
+          </div>
+          <div>
+            <label className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Service status
+            </label>
+            <select
+              className="mt-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+              value={node.status ?? "none"}
+              onChange={(event) => onUpdateNodeStatus(node.id, event.target.value)}
+            >
+              <option value="none">None (Standard)</option>
+              <option value="active">Active</option>
+              <option value="failed">Failed</option>
+              <option value="warning">Warning</option>
+              <option value="scaling">Scaling</option>
+            </select>
           </div>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-md bg-slate-50 p-3">

@@ -9,6 +9,8 @@ export type CanvasAnimationState = {
   highlightedTargetIds: ReadonlySet<string>;
   hiddenTargetIds: ReadonlySet<string>;
   nodePositions: ReadonlyMap<string, Point>;
+  nodeStatuses: ReadonlyMap<string, string>;
+  nodeDeploymentProgress: ReadonlyMap<string, number>;
   packetEdgeIds: ReadonlySet<string>;
   viewportPosition?: Point;
   viewportZoom?: number;
@@ -19,6 +21,8 @@ export const createEmptyCanvasAnimationState = (): CanvasAnimationState => ({
   highlightedTargetIds: new Set(),
   hiddenTargetIds: new Set(),
   nodePositions: new Map(),
+  nodeStatuses: new Map(),
+  nodeDeploymentProgress: new Map(),
   packetEdgeIds: new Set(),
   visibleTargetIds: new Set()
 });
@@ -67,6 +71,8 @@ const applyActionToState = (
     highlightedTargetIds: Set<string>;
     hiddenTargetIds: Set<string>;
     nodePositions: Map<string, Point>;
+    nodeStatuses: Map<string, string>;
+    nodeDeploymentProgress: Map<string, number>;
     packetEdgeIds: Set<string>;
     viewportPosition?: Point;
     viewportZoom?: number;
@@ -75,6 +81,8 @@ const applyActionToState = (
   progress: number = 1,
   baseState?: {
     nodePositions: Map<string, Point>;
+    nodeStatuses: Map<string, string>;
+    nodeDeploymentProgress: Map<string, number>;
     viewportPosition?: Point;
     viewportZoom?: number;
   }
@@ -106,6 +114,22 @@ const applyActionToState = (
     if (action.type === "packet-flow") {
       state.packetEdgeIds.add(action.targetId);
       state.visibleTargetIds.add(action.targetId);
+    }
+    if (action.type === "change-status" && action.status) {
+      state.nodeStatuses.set(action.targetId, action.status);
+    }
+    if (action.type === "deployment-progress" && action.progress !== undefined) {
+      if (progress >= 1) {
+        state.nodeDeploymentProgress.set(action.targetId, action.progress);
+      } else if (baseState) {
+        const startProgress = baseState.nodeDeploymentProgress.get(action.targetId) ?? 0;
+        state.nodeDeploymentProgress.set(
+          action.targetId,
+          interpolateNumber(startProgress, action.progress, progress)
+        );
+      } else {
+        state.nodeDeploymentProgress.set(action.targetId, action.progress * progress);
+      }
     }
   }
 
@@ -174,6 +198,8 @@ const createMutableCanvasAnimationState = () => ({
   highlightedTargetIds: new Set<string>(),
   hiddenTargetIds: new Set<string>(),
   nodePositions: new Map<string, Point>(),
+  nodeStatuses: new Map<string, string>(),
+  nodeDeploymentProgress: new Map<string, number>(),
   packetEdgeIds: new Set<string>(),
   viewportPosition: undefined as Point | undefined,
   viewportZoom: undefined as number | undefined,
@@ -186,6 +212,8 @@ const toReadonlyState = (
   highlightedTargetIds: state.highlightedTargetIds,
   hiddenTargetIds: state.hiddenTargetIds,
   nodePositions: state.nodePositions,
+  nodeStatuses: state.nodeStatuses,
+  nodeDeploymentProgress: state.nodeDeploymentProgress,
   packetEdgeIds: state.packetEdgeIds,
   viewportPosition: state.viewportPosition,
   viewportZoom: state.viewportZoom,
@@ -224,7 +252,9 @@ const persistentActionTypes = new Set([
   "hide-group",
   "move-node",
   "pan-to",
-  "zoom-to"
+  "zoom-to",
+  "change-status",
+  "deployment-progress"
 ]);
 
 export const buildCanvasAnimationStateAtPlayhead = (
@@ -254,6 +284,8 @@ export const buildCanvasAnimationStateAtPlayhead = (
     highlightedTargetIds: new Set(baseState.highlightedTargetIds),
     hiddenTargetIds: new Set(baseState.hiddenTargetIds),
     nodePositions: new Map(baseState.nodePositions),
+    nodeStatuses: new Map(baseState.nodeStatuses),
+    nodeDeploymentProgress: new Map(baseState.nodeDeploymentProgress),
     packetEdgeIds: new Set(baseState.packetEdgeIds),
     viewportPosition: baseState.viewportPosition,
     viewportZoom: baseState.viewportZoom,

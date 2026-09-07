@@ -7,6 +7,7 @@ import type {
   CloudServiceTemplate,
   Point
 } from "../../domain/architecture";
+import { Shield } from "lucide-react";
 import type { Selection } from "../selection/types";
 import type { CanvasAnimationState } from "../timeline/canvasAnimationState";
 
@@ -17,6 +18,7 @@ type CanvasEditorProps = {
   selectedElementIds: Set<string>;
   selection: Selection;
   snapToGrid: boolean;
+  documentationMode?: boolean;
   onAddAnnotation: (position: Point) => void;
   onAddGroup: (position: Point) => void;
   onDropGroup: (payload: { type: string; title: string; accent: string }, position: Point) => void;
@@ -87,6 +89,7 @@ export const CanvasEditor = ({
   selectedElementIds,
   selection,
   snapToGrid,
+  documentationMode,
   onAddAnnotation,
   onAddGroup,
   onDropGroup,
@@ -106,7 +109,7 @@ export const CanvasEditor = ({
   onLinkNodes
 }: CanvasEditorProps) => {
   const canvasRef = useRef<HTMLDivElement | null>(null);
-  const scrollRef = useRef<HTMLElement | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const [dragState, setDragState] = useState<DragState | null>(null);
   const [marqueeState, setMarqueeState] = useState<MarqueeState | null>(null);
   const [panState, setPanState] = useState<PanState | null>(null);
@@ -258,7 +261,7 @@ export const CanvasEditor = ({
 
   return (
     <section
-      className={`relative min-h-0 overflow-auto bg-slate-200 dark:bg-slate-900 ${
+      className={`relative h-full w-full overflow-hidden bg-slate-200 dark:bg-slate-900 ${
         panState ? "cursor-grabbing" : interactionMode === "pan" ? "cursor-grab" : ""
       }`}
       onMouseDownCapture={(event) => {
@@ -297,9 +300,10 @@ export const CanvasEditor = ({
         );
       }}
       onMouseUp={() => setPanState(null)}
-      ref={scrollRef}
     >
+      <div className="h-full w-full overflow-auto" ref={scrollRef}>
       <div
+        id="architecture-canvas-grid"
         className="canvas-grid relative h-[1600px] w-[2400px] origin-top-left overflow-hidden"
         onClick={() => {
           if (interactionMode === "pan") {
@@ -408,15 +412,9 @@ export const CanvasEditor = ({
             return;
           }
 
-          if (dragState.type === "link-draw") {
-            setDragState({
-              ...dragState,
-              current: point
-            });
-            return;
+          if (dragState.type === "group") {
+            onMoveGroup(dragState.id, position);
           }
-
-          onMoveGroup(dragState.id, position);
         }}
         onMouseUp={() => {
           if (panState) {
@@ -646,6 +644,7 @@ export const CanvasEditor = ({
               animationState.visibleTargetIds.has(edge.id);
             const isDashed = edge.style === "dashed" || edge.style === "secure";
             const stroke = edge.style === "secure" ? "#0f766e" : "#475569";
+            const strokeWidth = 2;
             const labelPosition = edge.labelPosition ?? {
               x: (start.x + end.x) / 2 - 80,
               y: (start.y + end.y) / 2 - 16
@@ -653,12 +652,14 @@ export const CanvasEditor = ({
 
             return (
               <g key={edge.id} opacity={isHidden ? 0.18 : 1}>
-                <line
+                <path
                   className={
                     isPacketFlow || isActive || edge.style === "animated"
                       ? "edge-flow"
                       : undefined
                   }
+                  d={`M ${start.x} ${start.y} L ${end.x} ${end.y}`}
+                  fill="none"
                   markerEnd={
                     edge.markerEnd && edge.markerEnd !== "none"
                       ? `url(#${edge.markerEnd})`
@@ -670,13 +671,9 @@ export const CanvasEditor = ({
                       : undefined
                   }
                   stroke={isSelected || isActive ? "#2563eb" : stroke}
-                  strokeDasharray={isDashed ? "8 7" : undefined}
+                  strokeDasharray={isDashed ? "5,5" : undefined}
                   strokeLinecap="round"
-                  strokeWidth={isSelected || isActive ? 3 : 2}
-                  x1={start.x}
-                  x2={end.x}
-                  y1={start.y}
-                  y2={end.y}
+                  strokeWidth={isSelected || isActive ? 3 : strokeWidth}
                 />
                 <foreignObject
                   height="32"
@@ -853,7 +850,9 @@ export const CanvasEditor = ({
                   <div className="truncate text-sm font-semibold text-slate-950 dark:text-white">
                     {node.label}
                   </div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">{node.category}</div>
+                  <div className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+                    {node.category}
+                  </div>
                 </div>
               </div>
               {isSelected && (
@@ -912,28 +911,6 @@ export const CanvasEditor = ({
           );
         })}
 
-        <div className="absolute bottom-4 left-4 flex gap-2">
-          <button
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
-            data-canvas-control="true"
-            onClick={(event) => {
-              event.stopPropagation();
-              onAddGroup({ x: 72, y: 72 });
-            }}
-          >
-            Add box
-          </button>
-          <button
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200 dark:hover:bg-slate-900"
-            data-canvas-control="true"
-            onClick={(event) => {
-              event.stopPropagation();
-              onAddAnnotation({ x: 80, y: 80 });
-            }}
-          >
-            Add note
-          </button>
-        </div>
         {marqueeRect && (
           <div
             className="pointer-events-none absolute border border-blue-500 bg-blue-500/10"
@@ -946,41 +923,64 @@ export const CanvasEditor = ({
           />
         )}
       </div>
-      <div className="sticky bottom-4 left-4 z-20 ml-4 flex w-fit items-center gap-2 rounded-md border border-slate-200 bg-white p-2 dark:border-slate-800 dark:bg-slate-950">
-        <span className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-          {snapToGrid ? "Snap on" : "Snap off"}
-        </span>
-        <button
-          className="rounded border border-slate-300 px-2 py-1 text-sm font-semibold dark:border-slate-700"
-          data-canvas-control="true"
-          onClick={() => setZoom((current) => Math.max(0.5, current - 0.1))}
-        >
-          -
-        </button>
-        <span className="w-14 text-center text-xs font-semibold text-slate-600 dark:text-slate-300">
-          {Math.round(zoom * 100)}%
-        </span>
-        <button
-          className="rounded border border-slate-300 px-2 py-1 text-sm font-semibold dark:border-slate-700"
-          data-canvas-control="true"
-          onClick={() => setZoom((current) => Math.min(1.8, current + 0.1))}
-        >
-          +
-        </button>
-        <button
-          className="rounded border border-slate-300 px-2 py-1 text-xs font-semibold dark:border-slate-700"
-          data-canvas-control="true"
-          onClick={fitToContent}
-        >
-          Fit
-        </button>
-        <button
-          className="rounded border border-slate-300 px-2 py-1 text-xs font-semibold dark:border-slate-700"
-          data-canvas-control="true"
-          onClick={() => setZoom(1)}
-        >
-          Reset
-        </button>
+    </div>
+
+      <div className="absolute bottom-4 left-4 z-20 flex items-center gap-3">
+        <div className="flex gap-1.5 rounded-md border border-slate-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+          <button
+            className="rounded px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900"
+            data-canvas-control="true"
+            onClick={() => onAddGroup({ x: 72, y: 72 })}
+          >
+            Add box
+          </button>
+          <button
+            className="rounded px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900"
+            data-canvas-control="true"
+            onClick={() => onAddAnnotation({ x: 80, y: 80 })}
+          >
+            Add note
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 rounded-md border border-slate-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+          <span className="px-2 text-xs font-bold uppercase tracking-wider text-slate-400">
+            {snapToGrid ? "Snap" : "Free"}
+          </span>
+          <div className="h-4 w-px bg-slate-200 dark:bg-slate-800" />
+          <button
+            className="flex size-7 items-center justify-center rounded border border-slate-200 text-sm font-bold transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+            data-canvas-control="true"
+            onClick={() => setZoom((current) => Math.max(0.5, current - 0.1))}
+          >
+            -
+          </button>
+          <span className="w-10 text-center text-xs font-mono font-bold text-slate-600 dark:text-slate-300">
+            {Math.round(zoom * 100)}%
+          </span>
+          <button
+            className="flex size-7 items-center justify-center rounded border border-slate-200 text-sm font-bold transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-900"
+            data-canvas-control="true"
+            onClick={() => setZoom((current) => Math.min(1.8, current + 0.1))}
+          >
+            +
+          </button>
+          <div className="h-4 w-px bg-slate-200 dark:bg-slate-800" />
+          <button
+            className="rounded px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900"
+            data-canvas-control="true"
+            onClick={fitToContent}
+          >
+            Fit
+          </button>
+          <button
+            className="rounded px-2.5 py-1 text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-900"
+            data-canvas-control="true"
+            onClick={() => setZoom(1)}
+          >
+            1:1
+          </button>
+        </div>
       </div>
     </section>
   );

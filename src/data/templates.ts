@@ -40,6 +40,10 @@ const createServerlessApi = () => {
     position: { x: 160, y: 190 }
   });
   document = addCloudService(document, {
+    ...service("aws-waf"),
+    position: { x: 160, y: 80 }
+  });
+  document = addCloudService(document, {
     ...service("aws-lambda"),
     position: { x: 430, y: 190 }
   });
@@ -50,7 +54,8 @@ const createServerlessApi = () => {
   document = linkCloudServices(document, {
     sourceId: document.nodes[0].id,
     targetId: document.nodes[1].id,
-    label: "Invoke"
+    label: "Invoke",
+    style: "secure"
   });
   document = linkCloudServices(document, {
     sourceId: document.nodes[1].id,
@@ -137,13 +142,18 @@ const createKubernetesApp = () => {
     position: { x: 420, y: 210 }
   });
   document = addCloudService(document, {
+    ...service("azure-firewall"),
+    position: { x: 280, y: 150 }
+  });
+  document = addCloudService(document, {
     ...service("azure-cosmos-db"),
     position: { x: 690, y: 210 }
   });
   document = linkCloudServices(document, {
     sourceId: document.nodes[0].id,
     targetId: document.nodes[1].id,
-    label: "Private ingress"
+    label: "Private ingress",
+    style: "secure"
   });
   document = linkCloudServices(document, {
     sourceId: document.nodes[1].id,
@@ -172,6 +182,10 @@ const createGcpDataPipeline = () => {
     position: { x: 160, y: 210 }
   });
   document = addCloudService(document, {
+    ...service("gcp-cloud-armor"),
+    position: { x: 160, y: 100 }
+  });
+  document = addCloudService(document, {
     ...service("gcp-cloud-storage"),
     position: { x: 430, y: 210 }
   });
@@ -191,7 +205,8 @@ const createGcpDataPipeline = () => {
   document = linkCloudServices(document, {
     sourceId: document.nodes[1].id,
     targetId: document.nodes[2].id,
-    label: "Batch load"
+    label: "Batch load",
+    style: "secure"
   });
   document = linkCloudServices(document, {
     sourceId: document.nodes[2].id,
@@ -234,7 +249,8 @@ const createAzureWebApp = () => {
   document = linkCloudServices(document, {
     sourceId: document.nodes[0].id,
     targetId: document.nodes[1].id,
-    label: "HTTPS Traffic"
+    label: "HTTPS Traffic",
+    style: "secure"
   });
   document = linkCloudServices(document, {
     sourceId: document.nodes[1].id,

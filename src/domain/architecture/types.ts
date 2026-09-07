@@ -19,6 +19,7 @@ export type CloudServiceTemplate = {
   iconPath: string;
 };
 
+export type ArchitectureNodeStatus = "active" | "failed" | "scaling" | "warning" | "none";
 export type ArchitectureNode = {
   id: string;
   serviceId: string;
@@ -29,6 +30,7 @@ export type ArchitectureNode = {
   size: Size;
   accent: string;
   iconPath?: string;
+  status?: ArchitectureNodeStatus;
 };
 
 export type ArchitectureEdgeMarker = "none" | "arrow" | "circle" | "diamond";
@@ -112,7 +114,9 @@ export type AnimationActionType =
   | "move-node"
   | "pan-to"
   | "zoom-to"
-  | "packet-flow";
+  | "packet-flow"
+  | "change-status"
+  | "deployment-progress";
 
 export type AnimationAction = {
   id?: string;
@@ -124,6 +128,8 @@ export type AnimationAction = {
   easing?: AnimationEasing;
   position?: Point;
   zoom?: number;
+  status?: ArchitectureNodeStatus;
+  progress?: number;
 };
 
 export type AnimationStep = {

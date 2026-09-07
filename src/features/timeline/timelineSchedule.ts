@@ -10,7 +10,7 @@ export type NormalizedAnimationAction = Required<
     "id" | "type" | "targetId" | "targetType" | "delayMs" | "durationMs" | "easing"
   >
 > &
-  Pick<AnimationAction, "position" | "zoom">;
+  Pick<AnimationAction, "position" | "zoom" | "status" | "progress">;
 
 export type NormalizedAnimationStep = {
   id: string;

@@ -483,6 +483,38 @@ export const cloudServices: CloudServiceTemplate[] = [
     iconPath: "/cloud-icons/azure/azure-icons/Logic-Apps.svg"
   },
   {
+    serviceId: "aws-waf",
+    name: "WAF",
+    provider: "AWS",
+    category: "Security",
+    accent: "#ff9900",
+    iconPath: "/cloud-icons/aws/Architecture-Service-Icons_01302026/Arch_Security-Identity/48/Arch_Amazon-Cognito_48.svg"
+  },
+  {
+    serviceId: "aws-shield",
+    name: "Shield",
+    provider: "AWS",
+    category: "Security",
+    accent: "#ff9900",
+    iconPath: "/cloud-icons/aws/Architecture-Service-Icons_01302026/Arch_Security-Identity/48/Arch_Amazon-Cognito_48.svg"
+  },
+  {
+    serviceId: "azure-firewall",
+    name: "Firewall",
+    provider: "Azure",
+    category: "Security",
+    accent: "#0078d4",
+    iconPath: "/cloud-icons/azure/azure-icons/Key-Vaults.svg"
+  },
+  {
+    serviceId: "gcp-cloud-armor",
+    name: "Cloud Armor",
+    provider: "GCP",
+    category: "Security",
+    accent: "#34a853",
+    iconPath: "/cloud-icons/gcp/unique-icons/Security Command Center/SVG/SecurityCommandCenter-512-color.svg"
+  },
+  {
     serviceId: "gcp-security-command-center",
     name: "Security Command Center",
     provider: "GCP",

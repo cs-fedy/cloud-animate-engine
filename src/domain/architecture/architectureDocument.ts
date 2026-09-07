@@ -82,6 +82,10 @@ const inferActionTargetType = (action: AnimationAction) => {
     return "group" as const;
   }
 
+  if (action.type === "change-status") {
+    return "node" as const;
+  }
+
   if (action.type === "pan-to" || action.type === "zoom-to") {
     return action.targetId === "viewport" ? ("viewport" as const) : ("node" as const);
   }
@@ -314,7 +318,7 @@ export const addGroup = (
 export const updateGroup = (
   document: ArchitectureDocument,
   groupId: string,
-  input: Pick<ArchitectureGroup, "title" | "accent">
+  input: Pick<ArchitectureGroup, "title" | "accent" | "type" | "titlePosition">
 ): ArchitectureDocument =>
   touch({
     ...document,
@@ -484,9 +488,23 @@ export const updateCloudServiceLabel = (
     )
   });
 
+export const updateCloudServiceStatus = (
+  document: ArchitectureDocument,
+  nodeId: string,
+  status: ArchitectureNode["status"]
+): ArchitectureDocument =>
+  touch({
+    ...document,
+    nodes: document.nodes.map((node) =>
+      node.id === nodeId ? { ...node, status } : node
+    )
+  });
+
 export const linkCloudServices = (
   document: ArchitectureDocument,
-  input: Pick<ArchitectureEdge, "sourceId" | "targetId" | "label">
+  input: Pick<ArchitectureEdge, "sourceId" | "targetId" | "label"> & {
+    style?: ArchitectureEdge["style"];
+  }
 ): ArchitectureDocument => {
   const hasSource = document.nodes.some((node) => node.id === input.sourceId);
   const hasTarget = document.nodes.some((node) => node.id === input.targetId);
@@ -500,7 +518,7 @@ export const linkCloudServices = (
     sourceId: input.sourceId,
     targetId: input.targetId,
     label: input.label,
-    style: "solid",
+    style: input.style ?? "solid",
     markerStart: "none",
     markerEnd: "arrow",
     metadata: {}

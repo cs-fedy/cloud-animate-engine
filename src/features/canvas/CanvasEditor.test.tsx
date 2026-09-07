@@ -25,12 +25,12 @@ describe("CanvasEditor", () => {
         animationState={createEmptyCanvasAnimationState()}
         document={createCanvasDocument()}
         interactionMode="pan"
-        linkSourceId={null}
         selectedElementIds={new Set()}
         selection={{ type: "none" }}
         snapToGrid={true}
         onAddAnnotation={vi.fn()}
         onAddGroup={vi.fn()}
+        onDropGroup={vi.fn()}
         onDropService={vi.fn()}
         onInteractionEnd={vi.fn()}
         onInteractionStart={vi.fn()}
@@ -44,7 +44,7 @@ describe("CanvasEditor", () => {
         onSelect={vi.fn()}
         onSelectMany={vi.fn()}
         onSelectNode={vi.fn()}
-        onStartLink={vi.fn()}
+        onLinkNodes={vi.fn()}
       />
     );
 

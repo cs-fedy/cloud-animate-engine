@@ -29,12 +29,12 @@ export const PresentationMode = ({
           animationState={animationState}
           document={document}
           interactionMode="pan"
-          linkSourceId={null}
           selectedElementIds={new Set()}
           selection={{ type: "none" }}
           snapToGrid={false}
           onAddAnnotation={() => {}}
           onAddGroup={() => {}}
+          onDropGroup={() => {}}
           onDropService={() => {}}
           onInteractionEnd={() => {}}
           onInteractionStart={() => {}}
@@ -48,7 +48,7 @@ export const PresentationMode = ({
           onSelect={() => {}}
           onSelectMany={() => {}}
           onSelectNode={() => {}}
-          onStartLink={() => {}}
+          onLinkNodes={() => {}}
         />
       </div>
 

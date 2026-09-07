@@ -37,6 +37,7 @@ import {
   updateGroup,
   updateAnnotationText,
   updateCloudServiceLabel,
+  updateCloudServiceStatus,
   updateEdge,
   updateDocumentTitle,
   type ArchitectureSelection,
@@ -78,6 +79,7 @@ import {
   Upload,
   Download,
   ImageDown,
+  FileText,
   Play,
   HelpCircle,
 } from "lucide-react";
@@ -88,6 +90,8 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "../components/ui/resizable";
+import { jsPDF } from "jspdf";
+import html2canvas from "html2canvas";
 
 const createStarterDocument = () => {
   let document = createArchitectureDocument("Cloud checkout flow");
@@ -513,17 +517,44 @@ export const App = () => {
     URL.revokeObjectURL(url);
   };
 
-  const exportSvg = () => {
-    const blob = new Blob([generateArchitectureSvg(document)], {
-      type: "image/svg+xml"
-    });
-    const url = URL.createObjectURL(blob);
-    const link = window.document.createElement("a");
-    link.href = url;
-    link.download = `${document.title.toLowerCase().replaceAll(" ", "-")}.svg`;
-    link.click();
-    URL.revokeObjectURL(url);
+  const exportPdf = async () => {
+    // Set loading state
+    window.document.body.style.cursor = "wait";
+    
+    try {
+      // Small delay to let cursor change
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      const element = window.document.getElementById("architecture-canvas-grid");
+      if (!element) {
+        throw new Error("Canvas grid element not found");
+      }
+
+      const canvas = await html2canvas(element, {
+        backgroundColor: "#f8fafc",
+        scale: 1, // 1:1 scale for maximum reliability
+        useCORS: true,
+        allowTaint: true,
+        logging: false,
+        width: 2400,
+        height: 1600
+      });
+
+      const imgData = canvas.toDataURL("image/jpeg", 0.9); // JPEG is often smaller than PNG
+      
+      // Use positional arguments: 'l' (landscape), 'px' (pixels), [width, height]
+      const pdf = new jsPDF('l', 'px', [2400, 1600]);
+      
+      pdf.addImage(imgData, 'JPEG', 0, 0, 2400, 1600);
+      pdf.save(`${document.title.toLowerCase().replaceAll(" ", "-")}.pdf`);
+    } catch (error) {
+      console.error("PDF Export failed:", error);
+      alert(`Export failed: ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      window.document.body.style.cursor = "default";
+    }
   };
+
 
   const importProject = async (file: File) => {
     try {
@@ -697,6 +728,13 @@ export const App = () => {
           </button>
           <button
             className="rounded-md border border-slate-300 p-1.5 text-sm font-medium hover:bg-slate-50"
+            onClick={exportPdf}
+            title="Export PDF"
+          >
+            <FileText className="h-4 w-4" />
+          </button>
+          <button
+            className="rounded-md border border-slate-300 p-1.5 text-sm font-medium hover:bg-slate-50"
             onClick={copySelection}
             title="Copy"
           >
@@ -832,10 +870,10 @@ export const App = () => {
           </button>
           <button
             className="rounded-md bg-blue-600 p-1.5 text-sm font-medium text-white hover:bg-blue-500"
-            onClick={exportSvg}
-            title="Export SVG"
+            onClick={exportPdf}
+            title="Export PDF"
           >
-            <ImageDown className="h-4 w-4" />
+            <FileText className="h-4 w-4" />
           </button>
           <button
             className="flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500 ml-2"
@@ -1027,6 +1065,9 @@ export const App = () => {
                   }
                   onUpdateNode={(id, label) =>
                     commitDocument((current) => updateCloudServiceLabel(current, id, label))
+                  }
+                  onUpdateNodeStatus={(id, status) =>
+                    commitDocument((current) => updateCloudServiceStatus(current, id, status))
                   }
                 />
               </ResizablePanel>
